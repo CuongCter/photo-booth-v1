@@ -1,36 +1,180 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
-## Getting Started
+# 📸 KẾ HOẠCH TRIỂN KHAI DỰ ÁN PHOTOBOOTH
+**Công nghệ: NextJS + Firebase**
 
-First, run the development server:
+---
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## I. Tổng quan dự án
+
+### Mục tiêu
+Xây dựng hệ thống **Photobooth phục vụ kinh doanh thực tế**, hoạt động ổn định tại địa điểm cố định và trên nền web.
+
+- Trải nghiệm realtime, mượt
+- Giao diện đẹp, hiện đại
+- Người dùng **không cần đăng nhập**
+- **Admin** đăng nhập để quản trị
+- Có khả năng **mở rộng thanh toán**
+- Người dùng **tải ảnh về qua QR code**
+
+---
+
+## II. Công nghệ sử dụng
+
+### Frontend
+- NextJS (App Router)
+- TailwindCSS
+- shadcn/ui
+- Framer Motion
+- Zustand
+
+### Camera & Image
+- MediaDevices API
+- Canvas API
+
+### Backend (Firebase)
+- Firebase Auth (Admin)
+- Firestore
+- Firebase Storage
+- Cloud Functions
+
+### Khác
+- QR Code (`qrcode` npm package)
+
+---
+
+## III. Kiến trúc tổng thể
+
+```
+Browser (Webcam)
+   ↓
+NextJS App
+   ↓
+Firebase
+ ├─ Auth (Admin)
+ ├─ Firestore (Sessions, Frames)
+ ├─ Storage (Images)
+ └─ Cloud Functions (Render, Cleanup)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+---
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## IV. Luồng người dùng (User Flow)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Idle Screen – “Chạm để bắt đầu”
+2. Tạo session chụp ảnh
+3. Xin quyền camera & preview
+4. Countdown 3–2–1
+5. Chụp nhiều ảnh liên tiếp
+6. Upload ảnh nền
+7. Chọn khung ảnh
+8. Render ảnh cuối
+9. Hiển thị QR code
+10. Người dùng quét QR & tải ảnh
 
-## Learn More
+---
 
-To learn more about Next.js, take a look at the following resources:
+## V. Firestore Data Model
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Collection: `sessions`
+```ts
+{
+  id: string,
+  createdAt: timestamp,
+  status: "init" | "done",
+  images: string[],
+  finalImageUrl: string,
+  downloadCount: number,
+  expiredAt: timestamp
+}
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Collection: `frames`
+```ts
+{
+  id: string,
+  name: string,
+  imageUrl: string,
+  isActive: boolean
+}
+```
 
-## Deploy on Vercel
+### Collection: `admins`
+```ts
+{
+  uid: string,
+  role: "admin"
+}
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+---
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## VI. Tính năng tải ảnh (Download)
+
+- Ảnh cuối lưu tại Firebase Storage
+- Quyền truy cập: public read
+- QR code trỏ tới `/download/[sessionId]`
+- Trang download hiển thị ảnh & nút **Tải ảnh về**
+- Không yêu cầu đăng nhập
+
+---
+
+## VII. Cleanup & Bảo trì
+
+- Cloud Function chạy định kỳ
+- Xóa ảnh & session hết hạn
+- Giảm chi phí Storage
+
+---
+
+## VIII. Các giai đoạn triển khai
+
+### Phase 1 – MVP
+- Chụp ảnh
+- Upload ảnh
+- Render ảnh cuối
+- QR & Download
+
+### Phase 2 – Admin
+- Login admin
+- Dashboard
+- Quản lý khung ảnh
+
+### Phase 3 – UX nâng cao
+- Animation mượt
+- Flash effect
+- Auto reset kiosk
+
+### Phase 4 – Thanh toán
+- Thanh toán trước khi chụp
+- Mở khóa session
+
+---
+
+## IX. Thứ tự triển khai đề xuất
+
+1. Setup NextJS + Tailwind + shadcn
+2. Setup Firebase project
+3. Camera preview & capture
+4. Upload ảnh Storage
+5. Firestore session logic
+6. Cloud Function render ảnh
+7. QR code & download page
+8. Admin dashboard
+
+---
+
+## X. Ghi chú kiến trúc
+
+- Realtime xử lý ở Frontend
+- Backend xử lý tác vụ nặng
+- Không dùng WebSocket ở MVP
+- Tối ưu cho kiosk
+
+---
+
+## XI. Định hướng mở rộng
+
+- Thanh toán VNPay / Momo
+- Branding theo sự kiện
+- Multi-branch
+- SaaS Photobooth Platform
